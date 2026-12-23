@@ -43,21 +43,24 @@ class Server:
         """Return a page starting at the given index, skipping any
         rows that were deleted from the dataset.
         """
-        total = len(self.dataset())
-        assert isinstance(index, int) and 0 <= index < total
+        indexed = self.indexed_dataset()
+        last = max(indexed)
+        assert isinstance(index, int) and 0 <= index <= last
         assert isinstance(page_size, int) and page_size > 0
 
-        indexed = self.indexed_dataset()
         data = []
-        current = index
-        while len(data) < page_size and current < total:
-            if current in indexed:
-                data.append(indexed[current])
-            current += 1
+        next_index = None
+        for current in range(index, last + 1):
+            if current not in indexed:
+                continue
+            if len(data) == page_size:
+                next_index = current
+                break
+            data.append(indexed[current])
 
         return {
             'index': index,
             'data': data,
-            'page_size': page_size,
-            'next_index': current
+            'page_size': len(data),
+            'next_index': next_index
         }

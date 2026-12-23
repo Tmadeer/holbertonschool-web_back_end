@@ -40,9 +40,10 @@ class Server:
 
     def get_hyper_index(self, index: int = None,
                         page_size: int = 10) -> Dict:
-        """Return a page starting at the given index, skipping any
-        rows that were deleted from the dataset.
+        """Return a page that stays correct even if rows were deleted.
         """
+        if index is None:
+            index = 0
         total = len(self.dataset())
         assert isinstance(index, int) and 0 <= index < total
         assert isinstance(page_size, int) and page_size > 0
@@ -54,10 +55,12 @@ class Server:
             if current in indexed:
                 data.append(indexed[current])
             current += 1
+        while current < total and current not in indexed:
+            current += 1
 
         return {
-            'index': index,
-            'data': data,
-            'page_size': len(data),
-            'next_index': current
+            "index": index,
+            "data": data,
+            "page_size": page_size,
+            "next_index": current if current < total else None
         }
